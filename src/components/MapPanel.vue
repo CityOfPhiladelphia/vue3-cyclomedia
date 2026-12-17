@@ -113,6 +113,11 @@ onMounted(async () => {
     canvas.setAttribute('tabindex', -1);
     map.setCenter(center.value);
     map.setZoom(zoom.value);
+    // the aisData watch only sees addresses found after the map exists, so an address
+    // found before the map opened gets its marker here
+    if (GeocodeStore.aisData.features && GeocodeStore.aisData.features[0]) {
+      map.getSource('addressMarker').setData(point(GeocodeStore.aisData.features[0].geometry.coordinates));
+    }
     if (map.getZoom() > 16.5) {
       updateCyclomediaRecordings();
     }
