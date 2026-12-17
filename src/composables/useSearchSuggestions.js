@@ -1,4 +1,9 @@
 import { ref, toValue, watch } from 'vue';
+import { GATEWAY_CLIENT_ID } from '@/util/gateway.js';
+
+// AIS autocomplete on the phila.gov API gateway, identified by the app's client id
+const AIS_AUTOCOMPLETE_URL =
+  'https://api-prod.phila.gov/ais-autocomplete/v1/autocomplete';
 
 export function useSearchSuggestions(search) {
   const searchSuggestions = ref([]);
@@ -13,16 +18,19 @@ export function useSearchSuggestions(search) {
 
     try {
       const response = await fetch(
-        `https://ais-autocomplete.citygeo.phila.city/autocomplete?q=${stringValue.replace(/ /, '+')}`
+        `${AIS_AUTOCOMPLETE_URL}?q=${encodeURIComponent(stringValue)}&client_id=${GATEWAY_CLIENT_ID}`
       );
+      if (!response.ok) {
+        searchSuggestionsError.value = {
+          status: response.status,
+          message: response.statusText,
+        };
+        return;
+      }
       const suggestions = await response.json();
-      const suggestedAddresses = suggestions.count
-        ? Array.from(
-            suggestions.results.addresses,
-            (suggestion) => suggestion.address
-          )
+      searchSuggestions.value = suggestions.count
+        ? Array.from(suggestions.results.addresses, (suggestion) => suggestion.address)
         : [];
-      searchSuggestions.value = suggestedAddresses;
     } catch (err) {
       searchSuggestionsError.value = err;
     }

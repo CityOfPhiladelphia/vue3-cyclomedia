@@ -6,8 +6,12 @@ if (import.meta.env.VITE_DEBUG == 'true') console.log('Map.vue $config:', $confi
 import { ref, onMounted, watch, watchEffect, computed } from 'vue';
 
 // PACKAGE IMPORTS
-import maplibregl from 'maplibre-gl';
+import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+// maplibre looks for its worker file next to its own file, which isn't there once the app is bundled,
+// so the worker file is bundled as its own asset and its URL is handed to maplibre
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+maplibregl.setWorkerUrl(maplibreWorkerUrl);
 // this was recommended by a comment in https://github.com/mapbox/mapbox-gl-js/issues/9114
 // the official mapbox-gl-draw was blocking map clicks
 // import '@/assets/mapbox-gl-draw.min.js'
@@ -60,7 +64,7 @@ watch(
 let map;
 
 const markerSrc = computed(() => {
-  return MainStore.publicPath + 'images/marker_blue_base_5.png';
+  return MainStore.publicPath + 'images/address-marker.png';
 })
 // const buildingColumnsSrc = computed(() => {
 //   return MainStore.publicPath + 'images/building-columns-solid.png';
@@ -109,6 +113,11 @@ onMounted(async () => {
     canvas.setAttribute('tabindex', -1);
     map.setCenter(center.value);
     map.setZoom(zoom.value);
+    // the aisData watch only sees addresses found after the map exists, so an address
+    // found before the map opened gets its marker here
+    if (GeocodeStore.aisData.features && GeocodeStore.aisData.features[0]) {
+      map.getSource('addressMarker').setData(point(GeocodeStore.aisData.features[0].geometry.coordinates));
+    }
     if (map.getZoom() > 16.5) {
       updateCyclomediaRecordings();
     }
@@ -116,7 +125,7 @@ onMounted(async () => {
 
   // add the address marker and camera icon sources
   const markerImage = await map.loadImage(markerSrc.value)
-  console.log('markerImage:', markerImage);
+  if (import.meta.env.VITE_DEBUG == 'true') console.log('markerImage:', markerImage);
   map.addImage('marker-blue', markerImage.data);
   // const buildingColumnsImage = await map.loadImage(buildingColumnsSrc.value)
   // map.addImage('building-columns-solid', buildingColumnsImage.data);

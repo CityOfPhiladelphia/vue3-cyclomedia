@@ -42,6 +42,8 @@ watch(
 )
 
 const setNewLocation = async (coords) => {
+  // onMounted opens the current location once StreetSmartApi.init finishes
+  if (!cyclomediaInitialized.value) return;
   const today = new Date();
   const year = MapStore.cyclomediaYear;
   let thisYear, lastYear;
